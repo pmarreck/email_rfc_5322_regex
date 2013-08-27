@@ -2,7 +2,7 @@
 
 # This work is released under the BSD 3-Clause License
 # http://choosealicense.com/licenses/bsd-3-clause/
-# Copyleft (c) 2013, Peter R. Marreck
+# Copyleft (ɔ) 2013, Peter R. Marreck
 # All rights reserved.
 # 
 # Redistribution and use in source and binary forms, with or without modification,
