@@ -1,5 +1,9 @@
 # RFC 5322 Email Validation Regex in Ruby
 
+# This work ©copyleft 2013 Peter R Marreck and released under the
+# Creative Commons Attribution-NonCommercial 3.0 Unported License
+# http://creativecommons.org/licenses/by-nc/3.0/
+
 EMAIL = /
     (?<addr_spec> (?> \g<local_part> @ \g<domain> ) ){0}
     (?<local_part> (?> \g<dot_atom> | \g<quoted_string> | \g<obs_local_part> ) ){0}
