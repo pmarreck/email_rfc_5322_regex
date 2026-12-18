@@ -132,7 +132,8 @@ commands = {
   "Ruby #{RUBY_VERSION}" => [RbConfig.ruby, "check.rb"],
   "PCRE2" => [ARGV.fetch(0)],
   "Perl" => [ARGV.fetch(1), "check.pl"],
-  "Elixir" => [ARGV.fetch(2), "--erl", "+fnu +S 2:2", "check.exs"]
+  "Elixir" => [ARGV.fetch(2), "--erl", "+fnu +S 2:2", "check.exs"],
+  "Rust" => [ARGV.fetch(3)]
 }
 commands.each do |name, command|
   verify(command, rows, "ok")

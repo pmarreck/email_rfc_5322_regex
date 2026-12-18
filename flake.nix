@@ -25,11 +25,29 @@
       packages = each (system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
+          engine = pcre2.packages.${system}.default;
+          rust = pkgs.rustPlatform.buildRustPackage {
+            pname = "check-rust";
+            version = "0.1.0";
+            src = nixpkgs.lib.fileset.toSource {
+              root = ./.;
+              fileset = nixpkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./check.rs ];
+            };
+            cargoLock.lockFile = ./Cargo.lock;
+            nativeBuildInputs = [ pkgs.pkg-config pkgs.rustfmt ];
+            buildInputs = [ engine ];
+            preBuild = "cargo fmt --check";
+            # pcre2-sys can silently fall back to a bundled PCRE2.
+            postBuild = ''
+              grep -F "cargo:rustc-link-search=native=${engine}/lib" \
+                target/*/release/build/pcre2-sys-*/output
+            '';
+          };
           native = pkgs.stdenv.mkDerivation {
             name = "check-pcre2";
             strictDeps = true;
             dontUnpack = true;
-            buildInputs = [ pcre2.packages.${system}.default pkgs.jansson ];
+            buildInputs = [ engine pkgs.jansson ];
             buildPhase = ''
               $CC -std=c11 -Wall -Wextra -Werror -O2 ${./check.c} -o check-pcre2 -lpcre2-8 -ljansson
             '';
@@ -38,9 +56,10 @@
           runner = pkgs.writeShellScript "check-email" ''
             cd ${spec} || exit 1
             exec ${pkgs.ruby_3_4}/bin/ruby suite.rb ${native}/bin/check-pcre2 ${pkgs.perl}/bin/perl \
-              ${pkgs.beamMinimal28Packages.elixir}/bin/elixir
+              ${pkgs.beamMinimal28Packages.elixir}/bin/elixir ${rust}/bin/check-rust
           '';
         in {
+          check-rust = rust;
           default = pkgs.runCommand "email-regex-${revision}" {} ''
             mkdir -p $out/bin $out/share
             ln -s ${runner} $out/bin/check-email
