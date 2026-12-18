@@ -1,0 +1,49 @@
+{
+  "nodes": {
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1791366222,
+        "narHash": "sha256-o0N4g6uSOIppU7CGToNvGlMf5vC+B6O6ukFHKY/TKOY=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "39ad350a0602fa0a58a544344e3e9187526ea45c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "pcre2": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797455089,
+        "narHash": "sha256-9wqQf2sW8fi6Nasvz2WzkJmMKsyIDUs0pNVo3EJZh8w=",
+        "owner": "pmarreck",
+        "repo": "pcre2",
+        "rev": "9e289ee484482a286460f2691b2d4d5cca00df46",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pmarreck",
+        "repo": "pcre2",
+        "rev": "9e289ee484482a286460f2691b2d4d5cca00df46",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs",
+        "pcre2": "pcre2"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

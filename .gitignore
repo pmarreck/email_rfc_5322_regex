@@ -1,0 +1,6 @@
+/inbox/
+/.codescan/
+/.codex/
+/result
+/result-*
+/.nix-out/
