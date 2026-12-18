@@ -1,6 +1,55 @@
 require "open3"
 require "rbconfig"
 require "json"
+require "tmpdir"
+require "fileutils"
+
+# Exercise the real loader against a private copy so the checkout stays untouched.
+def verify_ruby_cache
+  Dir.mktmpdir do |dir|
+    loader = "ruby_email_rfc_5322_regexp.rb"
+    FileUtils.cp(loader, dir)
+    path = File.join(dir, "email.regex")
+    source = File.binread("email.regex")
+    File.binwrite(path, source)
+    require File.join(dir, loader)
+
+    profiles = %w[addr mailbox legacy app]
+    original = profiles.to_h { |name| [name, RFC5322.pattern(name)] }
+    raise "default cache miss" unless RFC5322.pattern.equal?(original["addr"])
+    raise "unexpected global EMAIL" if Object.const_defined?(:EMAIL, false)
+    File.binwrite(path, "(?!)\n" + source)
+    original.each do |name, re|
+      raise "expected frozen Regexp for #{name}" unless re.is_a?(Regexp) && re.frozen?
+      raise "cache miss for #{name}" unless re.equal?(RFC5322.pattern(name)) && re.match?("a@b")
+    end
+
+    RFC5322.reload!
+    File.binwrite(path, source)
+    raise "reload changed a caller's reference" unless original["addr"].match?("a@b")
+    profiles.each do |name|
+      re = RFC5322.pattern(name)
+      raise "stale #{name}" if re.match?("a@b")
+      raise "uncached #{name}" unless re.equal?(RFC5322.pattern(name))
+    end
+
+    # Invalid syntax should surface on first lookup, never during reload.
+    File.binwrite(path, "(\n" + source)
+    RFC5322.reload!
+    begin
+      RFC5322.pattern
+      raise "accepted broken regex"
+    rescue RegexpError
+      # Expected.
+    end
+    File.binwrite(path, source)
+    RFC5322.reload!
+    raise "failed to recover" unless RFC5322.pattern.match?("a@b")
+  end
+end
+
+verify_ruby_cache
+puts "Ruby cache and reload checks passed"
 
 # Compare every receipt, including its position. A skipped row must be observable.
 def verify(command, rows, result)

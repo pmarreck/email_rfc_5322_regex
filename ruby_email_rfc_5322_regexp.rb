@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # RFC 5322 Email Validation Regex in Ruby
 
 # This work is released under the BSD 3-Clause License
@@ -31,19 +33,32 @@
 # SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 module RFC5322
-  SOURCE = File.read(File.join(__dir__, "email.regex"), encoding: "UTF-8").freeze
+  @lock = Mutex.new
+
+  def self.reload!
+    @lock.synchronize do
+      @source = File.read(File.join(__dir__, "email.regex"), encoding: "UTF-8").freeze
+      @patterns = {}
+    end
+    nil
+  end
 
   def self.pattern(profile = "addr")
+    @lock.synchronize { @patterns[profile] ||= compile(profile) }
+  end
+
+  def self.compile(profile)
     source = case profile
-             when "addr" then SOURCE
+             when "addr" then @source
              when "mailbox", "legacy", "app"
                switch = "(?<#{profile}>){0}"
-               raise "missing profile" unless SOURCE.include?(switch)
-               SOURCE.sub(switch, "(?<#{profile}>){1}")
+               raise "missing profile" unless @source.include?(switch)
+               @source.sub(switch, "(?<#{profile}>){1}")
              else raise ArgumentError, "unknown profile"
              end
-    Regexp.new(source, Regexp::EXTENDED)
+    Regexp.new(source, Regexp::EXTENDED).freeze
   end
-end
+  private_class_method :compile
 
-EMAIL = RFC5322.pattern
+  reload!
+end

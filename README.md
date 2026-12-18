@@ -7,9 +7,10 @@ when you need a display name or a narrower input policy.
 ```ruby
 require_relative "ruby_email_rfc_5322_regexp"
 
-EMAIL.match?("a..b@example.org") # false
-EMAIL.match?("a@b\n")           # false
-EMAIL.match?("a@b (work)")      # true
+email = RFC5322.pattern
+email.match?("a..b@example.org") # false
+email.match?("a@b\n")           # false
+email.match?("a@b (work)")      # true
 
 mailbox = RFC5322.pattern("mailbox")
 m = mailbox.match('"Firstname Lastname" <first@example.org>')
@@ -17,6 +18,20 @@ m[:display_name] # => '"Firstname Lastname"'
 m[:addr_spec]    # => "first@example.org"
 m[:local_part]   # => "first"
 m[:domain]       # => "example.org"
+```
+
+The Ruby module reads `email.regex` on load. Each profile compiles once on
+first use and returns the same frozen `Regexp` on subsequent calls.
+`RFC5322.pattern` and `RFC5322.pattern("addr")` share a cache entry.
+The module leaves naming the result to you.
+
+After editing the file in a running Ruby session, call `RFC5322.reload!`
+to reread it and clear the cache. Fetch the profiles you need again.
+Existing references keep their previous behavior.
+
+```ruby
+RFC5322.reload!
+email = RFC5322.pattern
 ```
 
 ## Choosing a profile

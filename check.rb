@@ -1,7 +1,6 @@
 require "json"
 require_relative "ruby_email_rfc_5322_regexp"
 
-patterns = { "addr" => EMAIL }
 failed = false
 rows = 0
 STDIN.set_encoding("UTF-8")
@@ -16,8 +15,7 @@ STDIN.each_line(chomp: true) do |line|
     raise "invalid row #{rows}" unless field.match?(/\A"(?:[^"\\\x00-\x1f]|\\["\\\/bfnrtu])*+"\z/)
     JSON.parse(field).tap { |s| raise "invalid UTF-8" unless s.valid_encoding? }
   end
-  re = patterns[mode] ||= RFC5322.pattern(mode)
-  match = re.match(input)
+  match = RFC5322.pattern(mode).match(input)
   ok = (sign == "+") == !!match
   if ok && !expected.empty?
     ok = match.values_at(:local_part, :domain, :display_name) == expected &&
