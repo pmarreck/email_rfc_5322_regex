@@ -100,7 +100,7 @@ Keep the absolute anchors and case-sensitive matching.
 | Elixir 1.18.5, Erlang/OTP 28, PCRE2 10.47 | `Regex.compile!/2` with `"xu"`, no syntax changes | [Elixir](check.exs) |
 | Rust 1.98.1, PCRE2 10.50 | `RegexBuilder` with extended and UTF modes | [Rust](check.rs) |
 | Zig 0.16.0, PCRE2 10.50 | C header import, explicit byte lengths, extended and UTF modes | [Zig](check.zig) |
-| Roc 0.1.0, PCRE2 10.50 | Native [C host](roc/host.c), explicit byte lengths, extended and UTF modes | [Roc](check.roc) |
+| Roc 0.1.0, PCRE2 10.50 | Native [C host](roc-host.c), explicit byte lengths, extended and UTF modes | [Roc](check.roc) |
 
 The four captures in the Ruby example are raw substrings. Local part and
 domain include any surrounding comments and folds. Display name retains
@@ -124,7 +124,7 @@ Rust uses `serde_json` for JSON strings and the safe `pcre2` binding for
 recursive patterns. Nix checks that the binding selects the same pinned
 library as C. Zig imports the same PCRE2 header directly and uses
 `std.json`. Roc parses each row, selects the profile and checks the verdict
-and captures. Its [platform](roc/main.roc) provides file I/O, Jansson string
+and captures. Its [platform](main.roc) provides file I/O, Jansson string
 decoding and PCRE2 matching. Nix generates the C interface from the Roc
 declarations using the glue specification from the pinned compiler release.
 Rust, Zig and Roc each compile the four profiles once per process.

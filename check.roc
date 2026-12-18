@@ -1,4 +1,4 @@
-app [check!, setup!] { pf: platform "roc/main.roc" }
+app [check!, setup!] { pf: platform "main.roc" }
 
 import pf.Host
 

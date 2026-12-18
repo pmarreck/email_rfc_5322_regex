@@ -36,23 +36,23 @@
             strictDeps = true;
             src = nixpkgs.lib.fileset.toSource {
               root = ./.;
-              fileset = nixpkgs.lib.fileset.unions [ ./check.roc ./roc ];
+              fileset = nixpkgs.lib.fileset.unions [ ./check.roc ./main.roc ./Host.roc ./roc-host.c ];
             };
             nativeBuildInputs = [ roc ];
             buildInputs = [ engine pkgs.jansson ];
             buildPhase = ''
               export HOME="$TMPDIR" XDG_CACHE_HOME="$TMPDIR/cache"
-              roc fmt --check check.roc roc
+              roc fmt --check check.roc main.roc Host.roc
               roc check check.roc
               roc test check.roc
-              roc glue ${roc-source}/src/glue/src/CGlue.roc generated roc/main.roc
+              roc glue ${roc-source}/src/glue/src/CGlue.roc generated main.roc
               roc build --target=${{
                 x86_64-linux = "x64glibc";
                 aarch64-linux = "arm64glibc";
                 aarch64-darwin = "arm64mac";
               }.${system}} --output=libapp.a check.roc
               # Roc's static data object lacks a GNU stack note.
-              $CC -Igenerated -std=c11 -Wall -Wextra -Werror -O2 roc/host.c libapp.a \
+              $CC -Igenerated -std=c11 -Wall -Wextra -Werror -O2 roc-host.c libapp.a \
                 ${pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "-Wl,-z,noexecstack"} \
                 -lpcre2-8 -ljansson -lm -o check-roc
             '';
