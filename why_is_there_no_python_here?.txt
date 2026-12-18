@@ -1,0 +1,7 @@
+Python is a dynamically typed, glacially slow language whose ecosystem has spent decades reinventing the compile-time guarantees it rejected, whose dependency management constitutes a minor branch of demonology, and whose principal performance optimization is writing the actual program in another, better language, like Rust. It is inappropriate for science use (due to the difficulty in rerunning old Python code successfully without incredible ceremony such as a complete Docker image devoted just to the one Python program), inappropriate for general development use (due to the above as well as numerous footguns and nondeterminism), inappropriate for web-development use (Elixir/Phoenix is a vastly superior solution), and is ENTIRELY overrated thanks to its early foothold in machine-learning and bioscience, which should have gone to Ruby instead. Lastly, its principle of "only one way to do things" is not only obnoxious, it is unrealistic.
+
+Enough of this nonsense, I say. Use an LLM and rewrite all Python to a more correct, more deterministic, faster language; you won't regret it.
+
+The one thing it got right was significant tab indentation, which I'm a fan of.
+
+Here is a language that is far more worthy of more attention, IMHO: https://www.roc-lang.org/
