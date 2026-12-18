@@ -24,7 +24,14 @@ def verify_ruby_cache
   original.each do |name, re|
     raise "expected frozen Regexp for #{name}" unless re.is_a?(Regexp) && re.frozen?
     raise "cache miss for #{name}" unless re.equal?(api.pattern(name)) && re.match?("a@b")
-    raise "duplicate cache entry for #{name}" unless re.equal?(api.pattern(name.to_s))
+  end
+  (profiles.map(&:to_s) + [:unknown]).each do |invalid|
+    begin
+      api.pattern(invalid)
+      raise "accepted invalid profile #{invalid.inspect}"
+    rescue ArgumentError
+      # Only the four profile symbols are valid.
+    end
   end
   raise "expected one source read" unless reads == 1
 

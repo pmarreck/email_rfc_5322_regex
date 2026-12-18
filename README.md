@@ -22,8 +22,8 @@ m[:domain]       # => "example.org"
 
 The Ruby module reads `email.regex` on load. Each profile compiles once on
 first use and returns the same frozen `Regexp` on subsequent calls.
-Use `:addr` (the default), `:mailbox`, `:legacy` or `:app`. String names
-such as `"mailbox"` resolve to the same symbol key and cached regex.
+The Ruby API accepts only `:addr` (the default), `:mailbox`, `:legacy`
+and `:app`. String names and unknown symbols raise `ArgumentError`.
 
 After editing the file in a running Ruby session, call `RFC5322.reload!`
 to reread it and clear the cache. Fetch the profiles you need again.

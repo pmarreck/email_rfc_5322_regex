@@ -15,7 +15,7 @@ STDIN.each_line(chomp: true) do |line|
     raise "invalid row #{rows}" unless field.match?(/\A"(?:[^"\\\x00-\x1f]|\\["\\\/bfnrtu])*+"\z/)
     JSON.parse(field).tap { |s| raise "invalid UTF-8" unless s.valid_encoding? }
   end
-  match = RFC5322.pattern(mode).match(input)
+  match = RFC5322.pattern(mode.to_sym).match(input)
   ok = (sign == "+") == !!match
   if ok && !expected.empty?
     ok = match.values_at(:local_part, :domain, :display_name) == expected &&

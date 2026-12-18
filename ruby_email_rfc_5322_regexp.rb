@@ -44,7 +44,6 @@ module RFC5322
   end
 
   def self.pattern(profile = :addr)
-    profile = profile.to_sym if profile.is_a?(String)
     @lock.synchronize { @patterns[profile] ||= compile(profile) }
   end
 
