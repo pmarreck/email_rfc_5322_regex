@@ -2,7 +2,8 @@
 
 Revive the [original Ruby gist](https://gist.github.com/pmarreck/4626713)
 as one readable, reusable regular expression and an executable, language-neutral
-specification. Preserve the BSD 3-Clause notice and the original history.
+specification. Use the MIT License for this project and preserve the original
+gist and its history.
 
 ## Goals
 

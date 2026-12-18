@@ -1,8 +1,9 @@
 # Regression notes
 
-The [original discussion](https://gist.github.com/pmarreck/4626713#comments)
-has nine comments. The numbers below are gist comment IDs. These are fresh
-tests of the reported inputs, independent of the posted test code.
+These notes cover the first nine comments in the
+[original discussion](https://gist.github.com/pmarreck/4626713#comments).
+The numbers below are gist comment IDs. The tests use the reported inputs
+and are independent of the posted test code.
 
 | IDs | Observation and decision |
 | --- | --- |

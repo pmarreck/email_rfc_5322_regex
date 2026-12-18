@@ -160,5 +160,8 @@ An engine error or resource limit fails the run. These finite tests give
 no universal runtime or depth guarantee. Bound input and matching resources
 for your deployment.
 
-The [original Ruby gist](https://gist.github.com/pmarreck/4626713) and
-this work retain the [BSD 3-Clause notice](LICENSE).
+## License
+
+This project uses the [MIT License](LICENSE). The
+[original Ruby gist](https://gist.github.com/pmarreck/4626713) retains
+its BSD 3-Clause notice.
