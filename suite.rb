@@ -1,51 +1,54 @@
 require "open3"
 require "rbconfig"
 require "json"
-require "tmpdir"
-require "fileutils"
+require_relative "ruby_email_rfc_5322_regexp"
 
-# Exercise the real loader against a private copy so the checkout stays untouched.
 def verify_ruby_cache
-  Dir.mktmpdir do |dir|
-    loader = "ruby_email_rfc_5322_regexp.rb"
-    FileUtils.cp(loader, dir)
-    path = File.join(dir, "email.regex")
-    source = File.binread("email.regex")
-    File.binwrite(path, source)
-    require File.join(dir, loader)
+  raise "unexpected global EMAIL" if Object.const_defined?(:EMAIL, false)
 
-    profiles = %w[addr mailbox legacy app]
-    original = profiles.to_h { |name| [name, RFC5322.pattern(name)] }
-    raise "default cache miss" unless RFC5322.pattern.equal?(original["addr"])
-    raise "unexpected global EMAIL" if Object.const_defined?(:EMAIL, false)
-    File.binwrite(path, "(?!)\n" + source)
-    original.each do |name, re|
-      raise "expected frozen Regexp for #{name}" unless re.is_a?(Regexp) && re.frozen?
-      raise "cache miss for #{name}" unless re.equal?(RFC5322.pattern(name)) && re.match?("a@b")
-    end
-
-    RFC5322.reload!
-    File.binwrite(path, source)
-    raise "reload changed a caller's reference" unless original["addr"].match?("a@b")
-    profiles.each do |name|
-      re = RFC5322.pattern(name)
-      raise "stale #{name}" if re.match?("a@b")
-      raise "uncached #{name}" unless re.equal?(RFC5322.pattern(name))
-    end
-
-    # Invalid syntax should surface on first lookup, never during reload.
-    File.binwrite(path, "(\n" + source)
-    RFC5322.reload!
-    begin
-      RFC5322.pattern
-      raise "accepted broken regex"
-    rescue RegexpError
-      # Expected.
-    end
-    File.binwrite(path, source)
-    RFC5322.reload!
-    raise "failed to recover" unless RFC5322.pattern.match?("a@b")
+  # Change the input on an isolated module without modifying files or global methods.
+  api = RFC5322.clone
+  source = RFC5322.pattern.source
+  input = source
+  reads = 0
+  api.define_singleton_method(:read_source) do
+    reads += 1
+    input
   end
+  api.reload!
+
+  profiles = %w[addr mailbox legacy app]
+  original = profiles.to_h { |name| [name, api.pattern(name)] }
+  raise "default cache miss" unless api.pattern.equal?(original["addr"])
+  input = "(?!)\n" + source
+  original.each do |name, re|
+    raise "expected frozen Regexp for #{name}" unless re.is_a?(Regexp) && re.frozen?
+    raise "cache miss for #{name}" unless re.equal?(api.pattern(name)) && re.match?("a@b")
+  end
+  raise "expected one source read" unless reads == 1
+
+  api.reload!
+  input = source
+  raise "reload changed a caller's reference" unless original["addr"].match?("a@b")
+  profiles.each do |name|
+    re = api.pattern(name)
+    raise "stale #{name}" if re.match?("a@b")
+    raise "uncached #{name}" unless re.equal?(api.pattern(name))
+  end
+  raise "expected one read per reload" unless reads == 2
+
+  # Invalid syntax should surface on first lookup, never during reload.
+  input = "(\n" + source
+  api.reload!
+  begin
+    api.pattern
+    raise "accepted broken regex"
+  rescue RegexpError
+    # Expected.
+  end
+  input = source
+  api.reload!
+  raise "failed to recover" unless api.pattern.match?("a@b")
 end
 
 verify_ruby_cache

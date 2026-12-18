@@ -37,7 +37,7 @@ module RFC5322
 
   def self.reload!
     @lock.synchronize do
-      @source = File.read(File.join(__dir__, "email.regex"), encoding: "UTF-8").freeze
+      @source = read_source.freeze
       @patterns = {}
     end
     nil
@@ -45,6 +45,10 @@ module RFC5322
 
   def self.pattern(profile = "addr")
     @lock.synchronize { @patterns[profile] ||= compile(profile) }
+  end
+
+  def self.read_source
+    File.read(File.join(__dir__, "email.regex"), encoding: "UTF-8")
   end
 
   def self.compile(profile)
@@ -58,7 +62,7 @@ module RFC5322
              end
     Regexp.new(source, Regexp::EXTENDED).freeze
   end
-  private_class_method :compile
+  private_class_method :read_source, :compile
 
   reload!
 end
