@@ -26,6 +26,23 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
           engine = pcre2.packages.${system}.default;
+          zig = pkgs.stdenv.mkDerivation {
+            name = "check-zig";
+            strictDeps = true;
+            dontUnpack = true;
+            nativeBuildInputs = [ pkgs.zig_0_16 ]
+              ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.autoPatchelfHook;
+            buildInputs = [ engine ];
+            buildPhase = ''
+              export ZIG_GLOBAL_CACHE_DIR="$TMPDIR/zig-global"
+              zig fmt --check ${./check.zig}
+              zig build-exe -O ReleaseSafe -lc -fPIE \
+                ${pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "-flld"} \
+                -I${engine}/include ${engine}/lib/libpcre2-8.a \
+                ${./check.zig} -femit-bin=check-zig
+            '';
+            installPhase = "install -Dm755 check-zig $out/bin/check-zig";
+          };
           rust = pkgs.rustPlatform.buildRustPackage {
             pname = "check-rust";
             version = "0.1.0";
@@ -56,10 +73,11 @@
           runner = pkgs.writeShellScript "check-email" ''
             cd ${spec} || exit 1
             exec ${pkgs.ruby_3_4}/bin/ruby suite.rb ${native}/bin/check-pcre2 ${pkgs.perl}/bin/perl \
-              ${pkgs.beamMinimal28Packages.elixir}/bin/elixir ${rust}/bin/check-rust
+              ${pkgs.beamMinimal28Packages.elixir}/bin/elixir ${rust}/bin/check-rust ${zig}/bin/check-zig
           '';
         in {
           check-rust = rust;
+          check-zig = zig;
           default = pkgs.runCommand "email-regex-${revision}" {} ''
             mkdir -p $out/bin $out/share
             ln -s ${runner} $out/bin/check-email

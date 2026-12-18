@@ -119,8 +119,13 @@ flipped = corpus.map do |line|
 end
 corrupted = corpus.flat_map do |line|
   fields = line.chomp.split("\t")
-  (3...fields.size).map do |i|
-    fields.dup.tap { |f| f[i] = '"wrong capture"' }.join("\t") + "\n"
+  (3...fields.size).flat_map do |i|
+    # Some bindings collapse an unset capture to an empty string.
+    replacements = ['"wrong capture"']
+    replacements << '""' if fields[i] == "null"
+    replacements.map do |value|
+      fields.dup.tap { |f| f[i] = value }.join("\t") + "\n"
+    end
   end
 end
 abort "no capture checks" if corrupted.empty?
@@ -133,7 +138,8 @@ commands = {
   "PCRE2" => [ARGV.fetch(0)],
   "Perl" => [ARGV.fetch(1), "check.pl"],
   "Elixir" => [ARGV.fetch(2), "--erl", "+fnu +S 2:2", "check.exs"],
-  "Rust" => [ARGV.fetch(3)]
+  "Rust" => [ARGV.fetch(3)],
+  "Zig" => [ARGV.fetch(4)]
 }
 commands.each do |name, command|
   verify(command, rows, "ok")
