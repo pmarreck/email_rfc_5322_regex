@@ -139,7 +139,8 @@ commands = {
   "Perl" => [ARGV.fetch(1), "check.pl"],
   "Elixir" => [ARGV.fetch(2), "--erl", "+fnu +S 2:2", "check.exs"],
   "Rust" => [ARGV.fetch(3)],
-  "Zig" => [ARGV.fetch(4)]
+  "Zig" => [ARGV.fetch(4)],
+  "Roc" => [ARGV.fetch(5)]
 }
 commands.each do |name, command|
   verify(command, rows, "ok")

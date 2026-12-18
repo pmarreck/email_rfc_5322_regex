@@ -2,13 +2,17 @@
   description = "RFC 5322 regex and native conformance tests";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    roc-source = {
+      url = "github:roc-lang/roc/ee835686f9eae076bee7422c26e7cf8deb20aa0e";
+      flake = false;
+    };
     pcre2 = {
       url = "github:pmarreck/pcre2/9e289ee484482a286460f2691b2d4d5cca00df46";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
-  outputs = { self, nixpkgs, pcre2 }:
+  outputs = { self, nixpkgs, pcre2, roc-source }:
     let
       each = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
       spec = nixpkgs.lib.fileset.toSource {
@@ -26,6 +30,34 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
           engine = pcre2.packages.${system}.default;
+          roc = import ./roc-compiler.nix { inherit pkgs; };
+          rocCheck = pkgs.stdenv.mkDerivation {
+            name = "check-roc";
+            strictDeps = true;
+            src = nixpkgs.lib.fileset.toSource {
+              root = ./.;
+              fileset = nixpkgs.lib.fileset.unions [ ./check.roc ./roc ];
+            };
+            nativeBuildInputs = [ roc ];
+            buildInputs = [ engine pkgs.jansson ];
+            buildPhase = ''
+              export HOME="$TMPDIR" XDG_CACHE_HOME="$TMPDIR/cache"
+              roc fmt --check check.roc roc
+              roc check check.roc
+              roc test check.roc
+              roc glue ${roc-source}/src/glue/src/CGlue.roc generated roc/main.roc
+              roc build --target=${{
+                x86_64-linux = "x64glibc";
+                aarch64-linux = "arm64glibc";
+                aarch64-darwin = "arm64mac";
+              }.${system}} --output=libapp.a check.roc
+              # Roc's static data object lacks a GNU stack note.
+              $CC -Igenerated -std=c11 -Wall -Wextra -Werror -O2 roc/host.c libapp.a \
+                ${pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux "-Wl,-z,noexecstack"} \
+                -lpcre2-8 -ljansson -lm -o check-roc
+            '';
+            installPhase = "install -Dm755 check-roc $out/bin/check-roc";
+          };
           zig = pkgs.stdenv.mkDerivation {
             name = "check-zig";
             strictDeps = true;
@@ -73,9 +105,12 @@
           runner = pkgs.writeShellScript "check-email" ''
             cd ${spec} || exit 1
             exec ${pkgs.ruby_3_4}/bin/ruby suite.rb ${native}/bin/check-pcre2 ${pkgs.perl}/bin/perl \
-              ${pkgs.beamMinimal28Packages.elixir}/bin/elixir ${rust}/bin/check-rust ${zig}/bin/check-zig
+              ${pkgs.beamMinimal28Packages.elixir}/bin/elixir ${rust}/bin/check-rust ${zig}/bin/check-zig \
+              ${rocCheck}/bin/check-roc
           '';
         in {
+          inherit roc;
+          check-roc = rocCheck;
           check-rust = rust;
           check-zig = zig;
           default = pkgs.runCommand "email-regex-${revision}" {} ''

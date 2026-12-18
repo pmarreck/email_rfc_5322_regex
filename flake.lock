@@ -37,10 +37,28 @@
         "type": "github"
       }
     },
+    "roc-source": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795460805,
+        "narHash": "sha256-eYy8v4RcU7+yzFRZSS17on/hErx1Czv6hIZnUdPL3ZQ=",
+        "owner": "roc-lang",
+        "repo": "roc",
+        "rev": "ee835686f9eae076bee7422c26e7cf8deb20aa0e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "roc-lang",
+        "repo": "roc",
+        "rev": "ee835686f9eae076bee7422c26e7cf8deb20aa0e",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "nixpkgs": "nixpkgs",
-        "pcre2": "pcre2"
+        "pcre2": "pcre2",
+        "roc-source": "roc-source"
       }
     }
   },
