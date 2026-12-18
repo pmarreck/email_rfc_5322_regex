@@ -15,7 +15,7 @@
         root = ./.;
         fileset = nixpkgs.lib.fileset.unions [
           ./LICENSE ./email.regex ./ruby_email_rfc_5322_regexp.rb
-          ./cases.tsv ./check.rb ./check.pl ./suite.rb
+          ./cases.tsv ./check.rb ./check.pl ./rfc5322.ex ./check.exs ./suite.rb
         ];
       };
       revision = if self ? revCount && self ? rev
@@ -37,7 +37,8 @@
           };
           runner = pkgs.writeShellScript "check-email" ''
             cd ${spec} || exit 1
-            exec ${pkgs.ruby_3_4}/bin/ruby suite.rb ${native}/bin/check-pcre2 ${pkgs.perl}/bin/perl
+            exec ${pkgs.ruby_3_4}/bin/ruby suite.rb ${native}/bin/check-pcre2 ${pkgs.perl}/bin/perl \
+              ${pkgs.beamMinimal28Packages.elixir}/bin/elixir
           '';
         in {
           default = pkgs.runCommand "email-regex-${revision}" {} ''

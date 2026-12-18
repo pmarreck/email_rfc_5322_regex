@@ -4,6 +4,8 @@
 accepts the obsolete syntax a mail reader can encounter. Select a profile
 when you need a display name or a narrower input policy.
 
+## Ruby
+
 ```ruby
 require_relative "ruby_email_rfc_5322_regexp"
 
@@ -33,6 +35,27 @@ Existing references keep their previous behavior.
 RFC5322.reload!
 email = RFC5322.pattern
 ```
+
+## Elixir
+
+Run this in IEx from the project directory. [RFC5322](rfc5322.ex) reads
+`email.regex` when the module compiles. Call `compile!/0` once at runtime
+and reuse the map of regexes keyed by `:addr`, `:mailbox`, `:legacy` and `:app`.
+
+```elixir
+Code.require_file("rfc5322.ex")
+patterns = RFC5322.compile!()
+
+true = Regex.match?(patterns.addr, "first@example.org")
+false = Regex.match?(patterns.addr, "a..b@example.org")
+
+%{"display_name" => "Joe Smith", "addr_spec" => "joe@example.org"} =
+  Regex.named_captures(patterns.mailbox, "Joe Smith <joe@example.org>")
+```
+
+For an absent display name, `Regex.named_captures/2` returns `""`.
+The [Elixir harness](check.exs) uses `:re.run/3` with capture offsets to
+distinguish an unset group from an empty match and report engine errors.
 
 ## Choosing a profile
 
@@ -74,6 +97,7 @@ Keep the absolute anchors and case-sensitive matching.
 | Ruby 3.4.9, Onigmo | `Regexp::EXTENDED`, UTF-8 input | [Ruby](check.rb) |
 | [PCRE2 10.50](https://github.com/pmarreck/pcre2/tree/9e289ee484482a286460f2691b2d4d5cca00df46), 8-bit | `PCRE2_EXTENDED \| PCRE2_UTF`, explicit lengths, ordinary `pcre2_match` | [C](check.c) |
 | Perl 5.42.3 | `/x`, translate each `\g<name>` call to `(?&name)` | [Perl](check.pl) |
+| Elixir 1.18.5, Erlang/OTP 28, PCRE2 10.47 | `Regex.compile!/2` with `"xu"`, no syntax changes | [Elixir](check.exs) |
 
 The four captures in the Ruby example are raw substrings. Local part and
 domain include any surrounding comments and folds. Display name retains
@@ -91,7 +115,7 @@ named captures.
 Run `./test` with Nix and flakes enabled. It builds the pinned dependencies
 and runs every harness afresh. `./build` prints the package path. The
 package contains `share/email-regex` and an independent `bin/check-email`
-runner. Ruby and Perl use their standard JSON libraries. C uses Jansson
+runner. Ruby, Perl and Elixir use their standard JSON libraries. C uses Jansson
 because neither C nor PCRE2 supplies a length-aware JSON decoder.
 
 [**cases.tsv**](cases.tsv) is UTF-8 with one example per line. Separate

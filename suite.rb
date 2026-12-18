@@ -131,7 +131,8 @@ invalid = ["", "\n", "?\taddr\t\"a@b\"\n", "+\tother\t\"a@b\"\n", "+\taddr\n",
 commands = {
   "Ruby #{RUBY_VERSION}" => [RbConfig.ruby, "check.rb"],
   "PCRE2" => [ARGV.fetch(0)],
-  "Perl" => [ARGV.fetch(1), "check.pl"]
+  "Perl" => [ARGV.fetch(1), "check.pl"],
+  "Elixir" => [ARGV.fetch(2), "--erl", "+fnu +S 2:2", "check.exs"]
 }
 commands.each do |name, command|
   verify(command, rows, "ok")
