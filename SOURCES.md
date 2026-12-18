@@ -42,7 +42,8 @@ alone would wrongly reject this obsolete local part.
   has separate rules and uses brackets for address literals.
 * [RFC 5322 Appendix A.1.2](https://www.rfc-editor.org/rfc/rfc5322#appendix-A.1.2)
   quotes Joe Q. Public because a period is special in a modern phrase.
-  Section 4.1 allows it in obs-phrase. Neither spelling with angle brackets
+  Section 4.1 allows it in obs-phrase. Appendix A.6.1 uses that very
+  spelling alongside an obsolete route and a spaced domain. Neither spelling with angle brackets
   is a bare addr-spec. Groups in A.1.3 and A.5 are outside a single mailbox.
 * The [linked Mercurial test](https://hg.savannah.nongnu.org/hgweb/gravaty/file/29f7ab331849/test/gravaty/utils/test_rfc5322.rb)
   also has a counterpart in [Gravaty 10.0.0](https://rubygems.org/gems/gravaty/versions/10.0.0)

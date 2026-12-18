@@ -91,6 +91,15 @@ static int check(char *line) {
             json_is_string(values[i]) && span[1]-span[0] == json_string_length(values[i]) &&
             !memcmp(input + span[0], json_string_value(values[i]), span[1]-span[0]);
     }
+    if (ok && n == 4) {
+        PCRE2_SIZE *offset = pcre2_get_ovector_pointer(match);
+        int address = pcre2_substring_number_from_name(re, (PCRE2_SPTR)"addr_spec");
+        int local = pcre2_substring_number_from_name(re, (PCRE2_SPTR)"local_part");
+        int domain = pcre2_substring_number_from_name(re, (PCRE2_SPTR)"domain");
+        ok = address > 0 && local > 0 && domain > 0 &&
+             offset[2*address] == offset[2*local] &&
+             offset[2*address+1] == offset[2*domain+1];
+    }
     pcre2_match_data_free(match);
     for (int i = 0; i < n; ++i) json_decref(values[i]);
     return ok;
@@ -104,7 +113,10 @@ int main(void) {
     while ((len = getline(&line, &size, stdin)) != -1) {
         ++row;
         if (memchr(line, 0, len)) fail("raw NUL");
-        if (line[len-1] == '\n') line[--len] = 0;
+        if (line[len-1] == '\n') {
+            line[--len] = 0;
+            if (len && line[len-1] == '\r') line[--len] = 0;
+        }
         int ok = check(line);
         printf("%s %zu\n", ok ? "ok" : "FAIL", row);
         failed |= !ok;

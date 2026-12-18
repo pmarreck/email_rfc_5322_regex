@@ -1,10 +1,87 @@
 require "open3"
 require "rbconfig"
+require "json"
 
-rows = File.readlines("cases.tsv")
-expected = rows.each_index.map { |i| "ok #{i + 1}\n" }.join
-{ "Ruby #{RUBY_VERSION}" => [RbConfig.ruby, "check.rb"], "PCRE2" => [ARGV.fetch(0)] }.each do |name, command|
-  out, err, status = Open3.capture3(*command, stdin_data: rows.join)
-  abort "#{name} #{status}\n#{err}#{out.lines.grep_v(/^ok /).join}" unless status.success? && out == expected && err.empty?
-  puts "#{name} passed #{rows.size} cases"
+# Compare every receipt, including its position. A skipped row must be observable.
+def verify(command, rows, result)
+  out, err, status = Open3.capture3(*command, stdin_data: rows.join, rlimit_cpu: [10, 12])
+  receipts = out.lines
+  rows.each_with_index do |row, i|
+    next if receipts[i] == "#{result} #{i + 1}\n"
+    abort "#{command.last} row #{i + 1}: expected #{result}, got #{receipts[i].inspect}\n" \
+          "#{row.byteslice(0, 180)}\n#{status} #{err}"
+  end
+  unless receipts.size == rows.size && status.exitstatus == (result == "ok" ? 0 : 1) && err.empty?
+    abort "#{command.last} unexpected output or exit: #{status} #{err}"
+  end
+end
+
+def example(positive, mode, subject)
+  "#{positive ? '+' : '-'}\t#{mode}\t#{JSON.generate(subject)}\n"
+end
+
+# Sweep ASCII against the RFC character sets independently of the regex.
+def boundaries
+  (0..127).flat_map do |i|
+    c = i.chr
+    atom = (33..126).cover?(i) && !'()<>@,;:\".[]'.include?(c)
+    [
+      example(atom, "addr", "#{c}@example"),
+      example(atom, "addr", "example@#{c}"),
+      example(true, "addr", "\"\\#{c}\"@example"),
+      example(i == 9 || (32..126).cover?(i), "mailbox", "\"\\#{c}\"@example")
+    ]
+  end
+end
+
+# Diagnostic envelope for long inputs. A CPU limit or engine error fails the run.
+def stress
+  [256, 512, 1024, 2048].flat_map do |n|
+    [
+      example(true, "addr", "a." * n + "x@y"),
+      example(false, "addr", "a." * n + ".x@y"),
+      example(false, "addr", "(" + " (x)" * n + "a@b"),
+      example(false, "addr", '"' + "a " * n + "@b"),
+      example(false, "mailbox", "word " * n + "<a@b"),
+      example(false, "app", "x@" + "a-" * n),
+      example(false, "addr", "a@" + "z" * (n * 16) + "\n")
+    ]
+  end + [example(true, "addr", "(" * 64 + ")" * 64 + "a@b"),
+         example(false, "addr", "(" * 64 + ")" * 63 + "a@b")]
+end
+
+corpus = File.readlines("cases.tsv", encoding: "UTF-8")
+abort "empty corpus" if corpus.empty?
+rows = corpus + boundaries + stress
+flipped = corpus.map do |line|
+  sign, mode, input = line.chomp.split("\t")
+  [sign.tr("+-", "-+"), mode, input].join("\t") + "\n"
+end
+corrupted = corpus.flat_map do |line|
+  fields = line.chomp.split("\t")
+  (3...fields.size).map do |i|
+    fields.dup.tap { |f| f[i] = '"wrong capture"' }.join("\t") + "\n"
+  end
+end
+abort "no capture checks" if corrupted.empty?
+invalid = ["", "\n", "?\taddr\t\"a@b\"\n", "+\tother\t\"a@b\"\n", "+\taddr\n",
+           "-\taddr\t123\n", "-\taddr\t\"unfinished\n", "-\taddr\t\"\\q\"\n",
+           "-\taddr\t\"x\"\t\"x\"\n", "-\taddr\t\"a\"\t\"a\"\t\"b\"\tnull\n",
+           "-\taddr\t\"\xff\"\n".b, "-\taddr\t\"\\udc00\"\n", "-\taddr\t\"x\"\0x\n"]
+commands = {
+  "Ruby #{RUBY_VERSION}" => [RbConfig.ruby, "check.rb"],
+  "PCRE2" => [ARGV.fetch(0)],
+  "Perl" => [ARGV.fetch(1), "check.pl"]
+}
+commands.each do |name, command|
+  verify(command, rows, "ok")
+  verify(command, flipped + corrupted, "FAIL")
+  invalid.each do |bad|
+    out, err, status = Open3.capture3(*command, stdin_data: bad, rlimit_cpu: [10, 12])
+    unless status.exited? && !status.success? && out.empty? && !err.empty?
+      abort "#{name} failed malformed row control #{bad.inspect} #{out} #{err}"
+    end
+  end
+  puts "#{name} passed #{corpus.size} cases, #{rows.size - corpus.size} generated checks, " \
+       "#{flipped.size + corrupted.size} mutations and #{invalid.size} parser controls"
 end

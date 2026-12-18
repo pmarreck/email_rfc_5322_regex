@@ -19,7 +19,10 @@ STDIN.each_line(chomp: true) do |line|
   re = patterns[mode] ||= RFC5322.pattern(mode)
   match = re.match(input)
   ok = (sign == "+") == !!match
-  ok &&= match.values_at(:local_part, :domain, :display_name) == expected unless expected.empty?
+  if ok && !expected.empty?
+    ok = match.values_at(:local_part, :domain, :display_name) == expected &&
+         match[:addr_spec] == "#{expected[0]}@#{expected[1]}"
+  end
   puts "#{ok ? 'ok' : 'FAIL'} #{rows}"
   failed ||= !ok
 end

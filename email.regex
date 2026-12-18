@@ -1,58 +1,62 @@
 \A
 # Default is addr-spec. Change one {0} to {1} on the next line to select a profile.
 (?<mailbox>){0} (?<legacy>){0} (?<app>){0}
-(?<obs> (?(<mailbox>)(?!)) (?(<app>)(?!)) ){0}
+# Group the definitions together. Perl can optimize individually skipped groups away.
+(?:
+(?<obs> (?(<mailbox>)(?!)) (?(<app>)(?!)) )
 
 # RFC 5322 sections 3.2 and 4.1-2. Consume disjoint runs before recursing.
 (?<fws> (?(<mailbox>)
     (?: [\x20\t]*+ \r\n )? [\x20\t]++
   | (?: (?: \r\n )? [\x20\t]++ )++
-) ){0}
-(?<ctl> \g<obs> [\x01-\x08\x0b\x0c\x0e-\x1f\x7f] ){0}
-(?<pair> \\ (?: [\x20-\x7e\t] | \g<obs> [\x00-\x7f] ) ){0}
+) )
+(?<ctl> \g<obs> [\x01-\x08\x0b\x0c\x0e-\x1f\x7f] )
+(?<pair> \\ (?: [\x20-\x7e\t] | \g<obs> [\x00-\x7f] ) )
 (?<comment> \(
     (?: \g<fws>?+ (?: [\x21-\x27\x2a-\x5b\x5d-\x7e]++ | \g<pair> | \g<ctl> | \g<comment> ) )*+
     \g<fws>?+ \)
-){0}
-(?<gap> \g<fws>?+ (?: \g<comment> \g<fws>?+ )*+ ){0}
-(?<atom> [a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]++ ){0}
+)
+(?<gap> \g<fws>?+ (?: \g<comment> \g<fws>?+ )*+ )
+(?<atom> [a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]++ )
 (?<quoted_string> "
     (?: \g<fws>?+ (?: [\x21\x23-\x5b\x5d-\x7e]++ | \g<pair> | \g<ctl> ) )*+
     \g<fws>?+ "
-){0}
-(?<word> \g<atom> | \g<quoted_string> ){0}
-(?<dot_atom> \g<atom> (?: \. \g<atom> )*+ ){0}
+)
+(?<word> \g<atom> | \g<quoted_string> )
+(?<dot_atom> \g<atom> (?: \. \g<atom> )*+ )
 (?<literal> \[
     (?: \g<fws>?+ (?: [\x21-\x5a\x5e-\x7e]++ | \g<ctl> | \g<obs> \g<pair> ) )*+
     \g<fws>?+ \]
-){0}
+)
 
 # Obsolete words subsume modern local parts. Avoid committing to a dot-atom
 # prefix when another word, quote or comment can still follow.
 (?<local> (?(<mailbox>)
     (?: \g<dot_atom> | \g<quoted_string> )
   | \g<word> (?: \g<gap> \. \g<gap> \g<word> )*+
-) ){0}
+) )
 (?<host> \g<gap> (?: \g<literal> | (?(<mailbox>)
     \g<dot_atom>
   | \g<atom> (?: \g<gap> \. \g<gap> \g<atom> )*+
-) ) \g<gap> ){0}
+) ) \g<gap> )
 (?<route> (?: \g<gap> , )*+ \g<gap> @ \g<host>
     (?: , \g<gap> (?: @ \g<host> )?+ )*+ :
-){0}
+)
 
 # Application policy for the reported examples, separate from mail syntax.
-(?<octet> 25[0-5] | 2[0-4][0-9] | 1[0-9]{2} | [1-9]?[0-9] ){0}
-(?<ipv4> (?: \g<octet> \. ){3} \g<octet> ){0}
-(?<label> [A-Za-z0-9] [A-Za-z0-9-]*+ (?<!-) ){0}
-(?<app_host> \[ \g<ipv4> \] | \g<ipv4> | (?! [0-9.]++ \z ) \g<label> (?: \. \g<label> )*+ ){0}
+(?<octet> 25[0-5] | 2[0-4][0-9] | 1[0-9]{2} | [1-9]?[0-9] )
+(?<ipv4> (?: \g<octet> \. ){3} \g<octet> )
+(?<label> [A-Za-z0-9] [A-Za-z0-9-]*+ (?<!-) )
+(?<app_host> \[ \g<ipv4> \] | \g<ipv4> | (?! [0-9.]++ \z ) \g<label> (?: \. \g<label> )*+ )
+){0}
 
 # Keep public captures outside subroutine calls. PCRE2 restores the caller's
 # capture state on return. A consumed '<' requires a matching '>'.
 (?<opening>
     (?(<mailbox>)|(?(<legacy>)|(?!)))
-    \g<gap>
-    (?<display_name> \g<word> (?: \g<gap> (?: \g<word> | \g<obs> \. ) )*+ )?+
+    (?: \g<gap>
+        (?<display_name> \g<word> (?: \g<gap> (?: \g<word> | \g<obs> \. ) )*+ )
+    )?+
     \g<gap> <
     (?(<legacy>) \g<route>?+ )
 )?+

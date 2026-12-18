@@ -11,6 +11,16 @@
   outputs = { self, nixpkgs, pcre2 }:
     let
       each = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
+      spec = nixpkgs.lib.fileset.toSource {
+        root = ./.;
+        fileset = nixpkgs.lib.fileset.unions [
+          ./LICENSE ./email.regex ./ruby_email_rfc_5322_regexp.rb
+          ./cases.tsv ./check.rb ./check.pl ./suite.rb
+        ];
+      };
+      revision = if self ? revCount && self ? rev
+        then "r${toString self.revCount}-${builtins.substring 0 6 self.rev}"
+        else if self ? dirtyRev then "dirty" else "unknown";
     in {
       packages = each (system:
         let
@@ -25,10 +35,22 @@
             '';
             installPhase = "install -Dm755 check-pcre2 $out/bin/check-pcre2";
           };
+          runner = pkgs.writeShellScript "check-email" ''
+            cd ${spec} || exit 1
+            exec ${pkgs.ruby_3_4}/bin/ruby suite.rb ${native}/bin/check-pcre2 ${pkgs.perl}/bin/perl
+          '';
         in {
-          default = pkgs.writeShellScriptBin "check-email" ''
-            exec ${pkgs.ruby_3_4}/bin/ruby ${./suite.rb} ${native}/bin/check-pcre2
+          default = pkgs.runCommand "email-regex-${revision}" {} ''
+            mkdir -p $out/bin $out/share
+            ln -s ${runner} $out/bin/check-email
+            ln -s ${spec} $out/share/email-regex
+            echo '${builtins.toJSON { inherit revision; commit = self.rev or null; }}' > $out/revision.json
           '';
         });
+      checks = each (system: {
+        conformance = nixpkgs.legacyPackages.${system}.runCommand "email-conformance" {} ''
+          ${self.packages.${system}.default}/bin/check-email > $out
+        '';
+      });
     };
 }
