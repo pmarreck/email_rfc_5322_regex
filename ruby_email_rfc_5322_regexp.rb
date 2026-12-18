@@ -43,7 +43,8 @@ module RFC5322
     nil
   end
 
-  def self.pattern(profile = "addr")
+  def self.pattern(profile = :addr)
+    profile = profile.to_sym if profile.is_a?(String)
     @lock.synchronize { @patterns[profile] ||= compile(profile) }
   end
 
@@ -53,8 +54,8 @@ module RFC5322
 
   def self.compile(profile)
     source = case profile
-             when "addr" then @source
-             when "mailbox", "legacy", "app"
+             when :addr then @source
+             when :mailbox, :legacy, :app
                switch = "(?<#{profile}>){0}"
                raise "missing profile" unless @source.include?(switch)
                @source.sub(switch, "(?<#{profile}>){1}")

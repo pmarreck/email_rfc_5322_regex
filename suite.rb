@@ -17,19 +17,20 @@ def verify_ruby_cache
   end
   api.reload!
 
-  profiles = %w[addr mailbox legacy app]
+  profiles = %i[addr mailbox legacy app]
   original = profiles.to_h { |name| [name, api.pattern(name)] }
-  raise "default cache miss" unless api.pattern.equal?(original["addr"])
+  raise "default cache miss" unless api.pattern.equal?(original[:addr])
   input = "(?!)\n" + source
   original.each do |name, re|
     raise "expected frozen Regexp for #{name}" unless re.is_a?(Regexp) && re.frozen?
     raise "cache miss for #{name}" unless re.equal?(api.pattern(name)) && re.match?("a@b")
+    raise "duplicate cache entry for #{name}" unless re.equal?(api.pattern(name.to_s))
   end
   raise "expected one source read" unless reads == 1
 
   api.reload!
   input = source
-  raise "reload changed a caller's reference" unless original["addr"].match?("a@b")
+  raise "reload changed a caller's reference" unless original[:addr].match?("a@b")
   profiles.each do |name|
     re = api.pattern(name)
     raise "stale #{name}" if re.match?("a@b")

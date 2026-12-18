@@ -12,7 +12,7 @@ email.match?("a..b@example.org") # false
 email.match?("a@b\n")           # false
 email.match?("a@b (work)")      # true
 
-mailbox = RFC5322.pattern("mailbox")
+mailbox = RFC5322.pattern(:mailbox)
 m = mailbox.match('"Firstname Lastname" <first@example.org>')
 m[:display_name] # => '"Firstname Lastname"'
 m[:addr_spec]    # => "first@example.org"
@@ -22,8 +22,8 @@ m[:domain]       # => "example.org"
 
 The Ruby module reads `email.regex` on load. Each profile compiles once on
 first use and returns the same frozen `Regexp` on subsequent calls.
-`RFC5322.pattern` and `RFC5322.pattern("addr")` share a cache entry.
-The module leaves naming the result to you.
+Use `:addr` (the default), `:mailbox`, `:legacy` or `:app`. String names
+such as `"mailbox"` resolve to the same symbol key and cached regex.
 
 After editing the file in a running Ruby session, call `RFC5322.reload!`
 to reread it and clear the cache. Fetch the profiles you need again.
